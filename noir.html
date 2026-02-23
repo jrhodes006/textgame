@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dead Men Don't Drink</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #070707;
+  color: #d4d4d4;
+  font-family: 'Courier New', Courier, monospace;
+  min-height: 100vh;
+  padding: 48px 20px 80px;
+  line-height: 1.65;
+}
+
+#game {
+  max-width: 660px;
+  margin: 0 auto;
+}
+
+/* ── TITLE ───────────────────────────── */
+
+.title-main {
+  font-size: 2.2em;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-align: center;
+  margin-bottom: 5px;
+}
+
+.title-sub {
+  text-align: center;
+  color: #444;
+  font-size: 0.7em;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  margin-bottom: 36px;
+}
+
+/* ── PROGRESS BAR ────────────────────── */
+
+.progress {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 30px;
+}
+
+.pip {
+  flex: 1;
+  height: 2px;
+  background: #1c1c1c;
+}
+.pip.done    { background: #d4d4d4; }
+.pip.current { background: #666; }
+
+/* ── SCENE STRUCTURE ─────────────────── */
+
+.scene-tag {
+  font-size: 0.65em;
+  letter-spacing: 0.38em;
+  color: #494949;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+
+.scene-name {
+  font-size: 1.25em;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+
+.body-text {
+  color: #b0b0b0;
+  margin-bottom: 26px;
+  line-height: 1.9;
+}
+
+.body-text p { margin-bottom: 1.1em; }
+.body-text p:last-child { margin-bottom: 0; }
+
+hr {
+  border: none;
+  border-top: 1px solid #1e1e1e;
+  margin: 26px 0;
+}
+
+/* ── CLUE REVEAL ─────────────────────── */
+
+.clue-box {
+  border-left: 3px solid #d4d4d4;
+  padding: 14px 18px;
+  margin-bottom: 26px;
+  background: #0e0e0e;
+}
+
+.clue-label {
+  font-size: 0.62em;
+  letter-spacing: 0.35em;
+  color: #484848;
+  text-transform: uppercase;
+  margin-bottom: 9px;
+}
+
+.clue-body {
+  color: #999;
+  font-size: 0.88em;
+  line-height: 1.8;
+}
+
+/* ── NOTEBOOK ────────────────────────── */
+
+.notebook {
+  background: #0c0c0c;
+  border: 1px solid #1a1a1a;
+  padding: 13px 16px;
+  margin-bottom: 26px;
+  font-size: 0.76em;
+}
+
+.notebook-label {
+  color: #3e3e3e;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-size: 0.84em;
+  margin-bottom: 9px;
+}
+
+.notebook ul {
+  list-style: none;
+  color: #5c5c5c;
+}
+
+.notebook ul li {
+  padding: 3px 0;
+  line-height: 1.7;
+}
+
+.notebook ul li::before {
+  content: '— ';
+  color: #2e2e2e;
+}
+
+/* ── CHOICES ─────────────────────────── */
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+button {
+  background: transparent;
+  color: #d4d4d4;
+  border: 1px solid #252525;
+  padding: 13px 16px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.86em;
+  cursor: pointer;
+  text-align: left;
+  letter-spacing: 0.04em;
+  line-height: 1.55;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+button:hover {
+  background: #d4d4d4;
+  color: #070707;
+  border-color: #d4d4d4;
+}
+
+button.muted {
+  color: #3e3e3e;
+  border-color: #181818;
+}
+
+button.muted:hover {
+  background: #3e3e3e;
+  color: #070707;
+  border-color: #3e3e3e;
+}
+
+/* ── ENDING ──────────────────────────── */
+
+.ending-verdict {
+  font-size: 0.88em;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 12px 0;
+  border-top: 1px solid #1e1e1e;
+  border-bottom: 1px solid #1e1e1e;
+  margin: 28px 0;
+}
+
+.ending-verdict.win  { color: #d4d4d4; }
+.ending-verdict.loss { color: #3a3a3a; }
+
+/* ── SUSPICION GRID ──────────────────── */
+
+.susp-grid {
+  font-size: 0.72em;
+  margin: 0 0 26px;
+}
+
+.susp-grid-label {
+  color: #333;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-size: 0.84em;
+  margin-bottom: 10px;
+}
+
+.susp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.susp-name {
+  width: 150px;
+  color: #3e3e3e;
+  flex-shrink: 0;
+}
+
+.susp-bar { letter-spacing: 1px; }
+.susp-bar .filled { color: #5e5e5e; }
+.susp-bar .empty  { color: #1c1c1c; }
+
+.susp-killer { color: #d4d4d4; font-size: 0.9em; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script>
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+
+const state = {
+  scene: 0,
+  clues: [],
+  susp: { tommy: 0, doris: 0, evelyn: 0 },
+  awaitingAdvance: false
+};
+
+const KILLER = 'tommy';
+const MAX_SUSP = 6;
+
+/* ═══════════════════════════════════════
+   SCENE DATA
+═══════════════════════════════════════ */
+
+const SCENES = [
+
+  /* 0 — INTRO ─────────────────────────── */
+  {
+    id: 'intro',
+    body: [
+      'New York City. February, 1924.',
+      'Your office on Forty-Second Street smells of wet wool and old regrets. The radiator ticks. The telephone rings.',
+      'Victor Crane — bootlegger, socialite, rat — has been found dead in his penthouse at the Hotel Astoria. The police are calling it heart failure. His wife is calling it murder.',
+      "She's paying your rate. You light a cigarette and grab your hat."
+    ],
+    choices: [
+      { label: 'Take the case.', go: 'next' }
+    ]
+  },
+
+  /* 1 — THE PENTHOUSE ─────────────────── */
+  {
+    id: 'scene1',
+    tag: 'Scene I',
+    name: 'The Penthouse',
+    body: [
+      'The Hotel Astoria penthouse carries the smell of money and something darker underneath — faint, chemical, wrong. Crystal chandeliers. Imported rugs. Victor Crane face-down on the parlour floor, one hand still reaching toward an overturned champagne coupe.',
+      'Three people were present that night. DORIS VANCE-CRANE, his wife, found weeping in the adjoining room. TOMMY "TWO-FINGERS" RICCI, his business partner of eight years. EVELYN CROSS, his personal secretary. All three claim they heard nothing.',
+      'The police arrive in twenty minutes. Where do you look first?'
+    ],
+    choices: [
+      {
+        label: 'Examine the champagne glasses.',
+        clue: "One coupe carries the faint ghost of bitter almonds — cyanide. The other glass is clean. Someone drank with Victor that night and didn't finish their pour.",
+        susp: { tommy: 1 }
+      },
+      {
+        label: "Search Victor's private study.",
+        clue: 'A torn letter in the desk: "...pay what you owe, or your wife learns everything." The signature is gone — ripped away. In the ashtray, ash still warm. Someone burned the rest.',
+        susp: { doris: 1, evelyn: 1 }
+      }
+    ]
+  },
+
+  /* 2 — THE SPEAKEASY ─────────────────── */
+  {
+    id: 'scene2',
+    tag: 'Scene II',
+    name: 'The Golden Rooster',
+    body: [
+      'The Golden Rooster runs behind a laundry on Mulberry Street. You know the knock.',
+      "Inside: jazz, cigarette smoke, the kind of darkness that money buys. Tommy Ricci holds court at the back booth — wide man, narrow smile, two fingers short on his left hand from a business disagreement seven years past. He watches you cross the room and doesn't move.",
+      '"Heard about Vic," he says. "Hell of a thing." His eyes are dry. You decide how to play it.'
+    ],
+    choices: [
+      {
+        label: '"Walk me through your alibi, Tommy."',
+        clue: "Two bartenders and a sitting senator. The alibi is perfect — too perfect. Men with nothing to hide don't arrive with witnesses this well-arranged.",
+        susp: { tommy: 2 }
+      },
+      {
+        label: '"Tell me about Evelyn Cross."',
+        clue: 'Tommy\'s smile goes cold. "Victor\'s secretary." A pause that lasts too long. "She knew things she shouldn\'t." He lights a fresh cigarette and looks at the wall.',
+        susp: { evelyn: 1, tommy: 1 }
+      }
+    ]
+  },
+
+  /* 3 — THE SECRETARY'S APARTMENT ──────── */
+  {
+    id: 'scene3',
+    tag: 'Scene III',
+    name: "The Secretary's Apartment",
+    body: [
+      'Evelyn Cross lives on the fourth floor of a Greenwich Village walkup. She answers in a silk robe, cigarette burning between two fingers. She has been crying — or she wants you to believe she has.',
+      '"Mr. Crane was very good to me," she says, settling onto the chaise. Her eyes keep drifting toward the window. On the vanity: a photograph, placed face-down. In the ashtray: the charred corner of a letter. She has been cleaning house.',
+      'You have one good question before she shuts the door.'
+    ],
+    choices: [
+      {
+        label: '"What did you and Victor argue about the night he died?"',
+        clue: 'She flinches. "We didn\'t—" Then: "Victor owed Tommy money. A great deal of it. Tommy had been making threats. I begged Victor to pay." Her hands won\'t stop moving.',
+        susp: { tommy: 2 }
+      },
+      {
+        label: 'Pick up the photograph and turn it over.',
+        clue: "Victor and Evelyn on a pier, laughing. On the back, in Victor's handwriting: \"In case something happens to me — she knows.\" Evelyn snatches it back. \"That means nothing,\" she says. Her voice breaks on the last word.",
+        susp: { evelyn: 2 }
+      }
+    ]
+  },
+
+  /* 4 — THE MANSION ───────────────────── */
+  {
+    id: 'scene4',
+    tag: 'Scene IV',
+    name: 'The Crane Residence',
+    body: [
+      "Doris Vance-Crane receives you in the drawing room of her Murray Hill mansion. She is already dressed in widow's black, though Victor is barely cold. She pours sherry without asking.",
+      '"My husband collected enemies the way other men collect debts," she says. Flat. Composed. Dry-eyed. On the writing desk behind her: an insurance document. Two hundred thousand dollars, payable to Doris Vance-Crane. Amendment date: six weeks ago.',
+      "Her lawyer arrives in an hour. You have one move."
+    ],
+    choices: [
+      {
+        label: 'Ask about the life insurance policy.',
+        clue: '"Victor amended that policy himself. Ask his lawyer." Her hand tightens on the sherry glass until the knuckles go white. She does not look at you when she says it.',
+        susp: { doris: 2 }
+      },
+      {
+        label: '"Did Victor ever mention being threatened?"',
+        clue: '"No." Too fast. Then: "Tommy Ricci came to the house two weeks ago. They shouted for an hour. Victor told me afterward that Tommy had threatened to expose their operation to the police — unless Victor paid him." She finally meets your eyes. "Victor refused."',
+        susp: { tommy: 2, doris: 1 }
+      }
+    ]
+  },
+
+  /* 5 — THE RECKONING ─────────────────── */
+  {
+    id: 'scene5',
+    tag: 'Scene V',
+    name: 'The Reckoning',
+    body: [
+      'Midnight. Your office. Rain on the window, smoke on the ceiling, your notebook open on the desk.',
+      "You've read their faces and their lies. One of them walked into that penthouse with poison and walked out a killer.",
+      "The police are already leaning toward natural causes — the kind of conclusion that money buys. If you don't act now, the case closes forever.",
+      'Make your accusation. Or walk away.'
+    ],
+    choices: [
+      { label: 'Accuse Tommy "Two-Fingers" Ricci.', accuse: 'tommy' },
+      { label: 'Accuse Doris Vance-Crane.',         accuse: 'doris' },
+      { label: 'Accuse Evelyn Cross.',               accuse: 'evelyn' },
+      { label: "Walk away. Some cases don't close.", accuse: null, muted: true }
+    ]
+  }
+
+];
+
+/* ═══════════════════════════════════════
+   ENDINGS
+═══════════════════════════════════════ */
+
+const ENDINGS = {
+
+  tommy: {
+    title: 'Case Closed',
+    win: true,
+    verdict: '— CASE SOLVED —',
+    body: [
+      "You bring what you have to Detective Falk at the Eighteenth Precinct — a man you've bought enough drinks to trust. He leans on the alibi. The bartenders crack inside a week. The senator can no longer recall the evening in question.",
+      "Tommy Ricci is indicted for the murder of Victor Crane. The motive: Victor had been skimming from their bootlegging operation for two years. Tommy found out. He came to the penthouse that night with a bottle of doctored champagne and the patience of a man who has killed before.",
+      'Evelyn Cross testifies for the prosecution. Doris Crane collects the insurance and moves to Paris. Tommy takes a plea and goes away for twenty years.',
+      'New York keeps turning. You light a cigarette and wait for the phone.'
+    ]
+  },
+
+  doris: {
+    title: 'The Wrong Call',
+    win: false,
+    verdict: '— THE KILLER WALKS FREE —',
+    body: [
+      "Doris Crane's lawyers dismantle you like a cheap watch. The insurance policy was legitimate — Victor amended it himself, on the advice of his accountant. Your accusation holds nothing.",
+      'Three months later, Tommy Ricci leaves New York quietly. Word is he\'s in Chicago now, building something new.',
+      "Victor Crane's death is ruled natural causes. The file closes.",
+      "You sit in your office and think about Tommy's smile in that speakeasy booth. The smile of a man who already knew he was going to walk."
+    ]
+  },
+
+  evelyn: {
+    title: 'The Wrong Call',
+    win: false,
+    verdict: '— THE KILLER WALKS FREE —',
+    body: [
+      "Evelyn Cross didn't kill Victor Crane. She was in love with him — completely, disastrously. The photograph, the burned letters, the raw nerves: the grief of a woman who cannot mourn in public.",
+      'Your accusation destroys her reputation and her livelihood. She leaves the city. You hear later she found work in a milliner\'s shop in Philadelphia.',
+      'Six months after the case falls apart, Tommy Ricci sends you a bottle of good Scotch, anonymously. You don\'t open it.',
+      "Some mistakes you can't take back."
+    ]
+  },
+
+  walk: {
+    title: 'The Long Walk',
+    win: false,
+    verdict: '— CASE ABANDONED —',
+    body: [
+      "You close the notebook. Mail Doris Crane a partial refund and a short letter: insufficient evidence. It's a lie, and you know it.",
+      "Tommy Ricci is found shot dead in an alley fourteen months later — another arrangement gone south. New York closed the case without you.",
+      "Victor Crane doesn't rest easy. Neither do you."
+    ]
+  }
+
+};
+
+/* ═══════════════════════════════════════
+   RENDERING
+═══════════════════════════════════════ */
+
+function $(id) { return document.getElementById(id); }
+function g() { return $('game'); }
+
+function pips(current) {
+  let h = '<div class="progress">';
+  for (let i = 1; i <= 5; i++) {
+    const cls = i < current ? 'done' : i === current ? 'current' : '';
+    h += `<div class="pip ${cls}"></div>`;
+  }
+  return h + '</div>';
+}
+
+function notebookHTML() {
+  if (!state.clues.length) return '';
+  return `<div class="notebook">
+    <div class="notebook-label">Your Notebook</div>
+    <ul>${state.clues.map(c => `<li>${c}</li>`).join('')}</ul>
+  </div>`;
+}
+
+function bodyHTML(paras) {
+  return `<div class="body-text">${paras.map(p => `<p>${p}</p>`).join('')}</div>`;
+}
+
+function suspHTML() {
+  const people = [
+    { key: 'tommy',  name: 'Tommy Ricci'   },
+    { key: 'doris',  name: 'Doris Crane'   },
+    { key: 'evelyn', name: 'Evelyn Cross'  }
+  ];
+  const rows = people.map(p => {
+    const score = Math.min(state.susp[p.key] || 0, MAX_SUSP);
+    const bar = `<span class="filled">${'█'.repeat(score)}</span><span class="empty">${'░'.repeat(MAX_SUSP - score)}</span>`;
+    const tag = p.key === KILLER ? '<span class="susp-killer">&#x2190; guilty</span>' : '';
+    return `<div class="susp-row">
+      <span class="susp-name">${p.name}</span>
+      <span class="susp-bar">${bar}</span>${tag}
+    </div>`;
+  }).join('');
+  return `<div class="susp-grid"><div class="susp-grid-label">Suspicion Profile</div>${rows}</div>`;
+}
+
+/* ── Screens ────────────────────────────────── */
+
+function renderIntro() {
+  const s = SCENES[0];
+  g().innerHTML = `
+    <div class="title-main">Dead Men Don't Drink</div>
+    <div class="title-sub">A Noir Mystery &mdash; New York, 1924</div>
+    <hr>
+    ${bodyHTML(s.body)}
+    <div class="choices">
+      <button onclick="handleChoice(0,0)">${s.choices[0].label}</button>
+    </div>`;
+}
+
+function renderScene() {
+  const s = SCENES[state.scene];
+  const choiceHTML = s.choices.map((c, i) =>
+    `<button class="${c.muted ? 'muted' : ''}" onclick="handleChoice(${state.scene},${i})">${c.label}</button>`
+  ).join('');
+
+  g().innerHTML = `
+    <div class="title-main">Dead Men Don't Drink</div>
+    <div class="title-sub">New York &nbsp;&middot;&nbsp; February 1924</div>
+    ${pips(state.scene)}
+    <div class="scene-tag">${s.tag}</div>
+    <div class="scene-name">${s.name}</div>
+    <hr>
+    ${bodyHTML(s.body)}
+    ${notebookHTML()}
+    <div class="choices">${choiceHTML}</div>`;
+}
+
+function renderClue(clue) {
+  const s = SCENES[state.scene];
+  g().innerHTML = `
+    <div class="title-main">Dead Men Don't Drink</div>
+    <div class="title-sub">New York &nbsp;&middot;&nbsp; February 1924</div>
+    ${pips(state.scene)}
+    <div class="scene-tag">${s.tag}</div>
+    <div class="scene-name">${s.name}</div>
+    <hr>
+    <div class="clue-box">
+      <div class="clue-label">Clue Discovered</div>
+      <div class="clue-body">${clue}</div>
+    </div>
+    <div class="choices">
+      <button onclick="advance()">Continue &rarr;</button>
+    </div>`;
+}
+
+function renderEnding(key) {
+  const e = ENDINGS[key] || ENDINGS.walk;
+  const nb = state.clues.length
+    ? `<div class="notebook"><div class="notebook-label">Clues Gathered</div><ul>${state.clues.map(c=>`<li>${c}</li>`).join('')}</ul></div>`
+    : '';
+
+  g().innerHTML = `
+    <div class="title-main">${e.title}</div>
+    <div class="title-sub">Dead Men Don't Drink</div>
+    <hr>
+    ${bodyHTML(e.body)}
+    <hr>
+    ${suspHTML()}
+    ${nb}
+    <div class="ending-verdict ${e.win ? 'win' : 'loss'}">${e.verdict}</div>
+    <div class="choices">
+      <button onclick="restart()">Play Again</button>
+    </div>`;
+}
+
+/* ═══════════════════════════════════════
+   INTERACTION
+═══════════════════════════════════════ */
+
+function handleChoice(sceneIdx, choiceIdx) {
+  const s = SCENES[sceneIdx];
+  const c = s.choices[choiceIdx];
+
+  /* Intro */
+  if (c.go === 'next') {
+    state.scene = 1;
+    renderScene();
+    scrollToTop();
+    return;
+  }
+
+  /* Accusation */
+  if ('accuse' in c) {
+    const key = c.accuse === null ? 'walk' : c.accuse;
+    renderEnding(key);
+    scrollToTop();
+    return;
+  }
+
+  /* Regular choice with clue */
+  if (c.susp) {
+    for (const [k, v] of Object.entries(c.susp)) {
+      state.susp[k] = (state.susp[k] || 0) + v;
+    }
+  }
+
+  if (c.clue) {
+    state.clues.push(c.clue);
+    renderClue(c.clue);
+    scrollToTop();
+  } else {
+    advance();
+  }
+}
+
+function advance() {
+  state.scene++;
+  renderScene();
+  scrollToTop();
+}
+
+function restart() {
+  state.scene = 0;
+  state.clues = [];
+  state.susp = { tommy: 0, doris: 0, evelyn: 0 };
+  renderIntro();
+  scrollToTop();
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+
+renderIntro();
+</script>
+</body>
+</html>
